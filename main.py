@@ -282,13 +282,14 @@ class HandMusicApp:
     def __init__(self) -> None:
         self.audio = AudioEngine()
 
-        self.hands = mp.solutions.hands.Hands(
-            static_image_mode=False,
-            max_num_hands=2,
-            model_complexity=1,
-            min_detection_confidence=0.6,
-            min_tracking_confidence=0.6,
-        )
+        with _suppress_console_output():
+            self.hands = mp.solutions.hands.Hands(
+                static_image_mode=False,
+                max_num_hands=2,
+                model_complexity=1,
+                min_detection_confidence=0.6,
+                min_tracking_confidence=0.6,
+            )
 
         self.drawer = mp.solutions.drawing_utils
         self.draw_style = mp.solutions.drawing_styles
@@ -382,7 +383,8 @@ class HandMusicApp:
 
                 rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 rgb.flags.writeable = False
-                results = self.hands.process(rgb)
+                with _suppress_console_output():
+                    results = self.hands.process(rgb)
 
                 seen_right = False
                 if results.multi_hand_landmarks and results.multi_handedness:
