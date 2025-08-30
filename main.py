@@ -2,6 +2,7 @@ import math
 import sys
 import os
 import warnings
+import contextlib
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
@@ -33,6 +34,20 @@ warnings.filterwarnings(
     "ignore",
     message=r"SymbolDatabase\.GetPrototype\(\) is deprecated.*",
 )
+
+
+@contextlib.contextmanager
+def _suppress_console_output():
+    """Temporarily redirect stdout/stderr to devnull to hide C++/library logs."""
+    with open(os.devnull, "w") as devnull:
+        old_out, old_err = sys.stdout, sys.stderr
+        try:
+            sys.stdout = devnull
+            sys.stderr = devnull
+            yield
+        finally:
+            sys.stdout = old_out
+            sys.stderr = old_err
 
 
 # ----------------------------- Audio utilities -----------------------------
@@ -349,6 +364,11 @@ class HandMusicApp:
             print("Could not open camera")
             return
 
+        # Create a resizable window (no HUD text drawn anywhere)
+        window_name = "HandMusic"
+        cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
+        cv2.resizeWindow(window_name, 960, 540)
+
         right_visible = False
         try:
             while True:
@@ -389,7 +409,9 @@ class HandMusicApp:
                     self.audio.stop_all_synth()
                 right_visible = seen_right
 
-                cv2.imshow("HandMusic", frame)
+                # Suppress noisy C++ logs that sometimes print to console on imshow/waitKey
+                with _suppress_console_output():
+                    cv2.imshow(window_name, frame)
                 key = cv2.waitKey(1) & 0xFF
                 if key == 27 or key == ord("q"):
                     break
